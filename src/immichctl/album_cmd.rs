@@ -102,8 +102,9 @@ pub mod tests {
             has_shared_link: false,
             album_users: vec![],
             contributor_counts: vec![],
-            description: "".to_string(),
+            description: None,
             is_activity_enabled: false,
+            is_pinned: false,
             last_modified_asset_timestamp: None,
             order: None,
         }

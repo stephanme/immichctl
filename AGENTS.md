@@ -38,8 +38,9 @@ src/
     server_cmd.rs    — Server commands: version, login, logout
     curl_cmd.rs      — Raw API request proxy
     download_cmd.rs  — Download logic (uses POST /download/info + /download/archive)
-immich-openapi-specs.json  — Vendored Immich OpenAPI 3.0 spec at repo root (version in its info.version field)
-build.rs             — Filters immich-openapi-specs.json to allowed endpoints, generates Rust client via progenitor
+immich-openapi-specs.json  — Vendored Immich OpenAPI spec at repo root (3.1 since immich v4; version in its info.version field)
+build.rs             — Downgrades the spec from OpenAPI 3.1 to 3.0, filters it to allowed endpoints, generates Rust client via progenitor
+build/openapi_downgrade.rs — OpenAPI 3.1→3.0 downgrade logic; compiled into both build.rs and tests/openapi_downgrade.rs
 ```
 
 **Key patterns**:
@@ -52,10 +53,11 @@ build.rs             — Filters immich-openapi-specs.json to allowed endpoints,
 
 The API client is generated at compile time via progenitor from `immich-openapi-specs.json`. `build.rs`:
 
-1. Parses the OpenAPI spec
-2. Retains only whitelisted endpoints and methods
-3. Recursively prunes unreferenced schemas/components
-4. Generates typed Rust client code, formatted with prettyplease
+1. Downgrades the spec from OpenAPI 3.1 to 3.0 (`build/openapi_downgrade.rs`): immich v4 publishes a 3.1 spec, which the `openapiv3`/progenitor toolchain cannot parse. Nullable unions (`"type": [T, "null"]`, `anyOf` null members) become `"nullable": true`, numeric exclusive bounds become the 3.0 boolean modifiers; anything without a lossless 3.0 equivalent is a hard error. The same module is unit-tested via `tests/openapi_downgrade.rs` (`cargo test` does not run tests inside build scripts).
+2. Parses the OpenAPI spec
+3. Retains only whitelisted endpoints and methods
+4. Recursively prunes unreferenced schemas/components
+5. Generates typed Rust client code, formatted with prettyplease
 
 To add a new endpoint, add it to the `allowed` HashMap in `build.rs`, then rebuild.
 
