@@ -503,7 +503,6 @@ pub mod tests {
             tags: vec![],
             type_: AssetTypeEnum::Image,
             updated_at: timestamp,
-            resized: None,
             stack: None,
             thumbhash: None,
             visibility: AssetVisibility::Timeline,

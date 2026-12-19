@@ -137,7 +137,6 @@ mod tests {
             original_mime_type: Some(String::from("image/jpeg")),
             owner: None,
             people: vec![],
-            resized: Some(false),
             stack: None,
             tags: vec![],
             height: None,

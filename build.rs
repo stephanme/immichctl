@@ -2,15 +2,20 @@ use openapiv3::ReferenceOr;
 use std::collections::HashMap;
 use vergen_git2::{Build, Emitter, Git2};
 
+// Shared with tests/openapi_downgrade.rs so the downgrade is covered by
+// `cargo test` (unit tests inside build.rs itself would never run).
+#[path = "build/openapi_downgrade.rs"]
+mod openapi_downgrade;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Method {
     Get,
     Post,
     Put,
     Delete,
+    Patch,
     // Options,
     // Head,
-    // Patch,
     // Trace,
 }
 
@@ -26,17 +31,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let src = "./immich-openapi-specs.json";
     println!("cargo:rerun-if-changed={}", src);
 
-    // Parse OpenAPI v3 spec
+    // Parse OpenAPI spec. Immich v4+ publishes an OpenAPI 3.1 document,
+    // which the `openapiv3` crate (and therefore progenitor) cannot model;
+    // downgrade it to 3.0 first.
     let file = std::fs::File::open(src).expect("failed to open OpenAPI spec file");
+    let mut raw: serde_json::Value =
+        serde_json::from_reader(file).expect("failed to parse OpenAPI spec as JSON");
+    openapi_downgrade::downgrade_3_1_to_3_0(&mut raw)
+        .map_err(|e| format!("failed to downgrade OpenAPI spec: {e}"))?;
     let mut spec: openapiv3::OpenAPI =
-        serde_json::from_reader(file).expect("failed to parse OpenAPI spec");
+        serde_json::from_value(raw).expect("failed to parse OpenAPI spec");
 
     // Immich endpoints required by immichctl
     let allowed: HashMap<&str, Vec<Method>> = HashMap::from([
         ("/server/version", vec![Method::Get]),
         ("/auth/validateToken", vec![Method::Post]),
         ("/search/metadata", vec![Method::Post]),
-        ("/assets/{id}", vec![Method::Get, Method::Put]),
+        ("/assets/{id}", vec![Method::Get, Method::Patch]),
         ("/tags", vec![Method::Get, Method::Post]),
         ("/tags/{id}", vec![Method::Delete]),
         ("/tags/{id}/assets", vec![Method::Put, Method::Delete]),
@@ -67,9 +78,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if pi.delete.is_some() && !methods.contains(&Method::Delete) {
             pi.delete = None;
         }
+        if pi.patch.is_some() && !methods.contains(&Method::Patch) {
+            pi.patch = None;
+        }
         pi.head = None;
         pi.options = None;
-        pi.patch = None;
         pi.trace = None;
         true
     });

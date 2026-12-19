@@ -810,7 +810,7 @@ fn test_curl() {
         .arg("{\"id\":\"".to_owned() + ASSET_UUID + "\"}");
     cmd.assert().success().stdout(
         predicate::str::contains("assets").and(
-            predicate::str::contains(ASSET_UUID).and(predicate::str::contains("\"total\": 1")),
+            predicate::str::contains(ASSET_UUID).and(predicate::str::contains("\"count\": 1")),
         ),
     );
 
@@ -824,7 +824,7 @@ fn test_curl() {
         .arg("id=".to_owned() + ASSET_UUID);
     cmd.assert().success().stdout(
         predicate::str::contains("assets").and(
-            predicate::str::contains(ASSET_UUID).and(predicate::str::contains("\"total\": 1")),
+            predicate::str::contains(ASSET_UUID).and(predicate::str::contains("\"count\": 1")),
         ),
     );
 }
